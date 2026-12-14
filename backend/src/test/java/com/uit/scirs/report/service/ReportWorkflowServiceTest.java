@@ -155,6 +155,46 @@ class ReportWorkflowServiceTest {
     }
 
     @Test
+    void changeStatus_toInProgressByStaff_autoAssignsWhenUnassigned() {
+        Department roads = department(2L, "Roads & Bridges Department");
+        Report report = report(10L, ReportStatus.ASSIGNED, category(1L, "Pothole", roads));
+        report.setDepartment(roads);
+        User staff = user(50L, RoleName.STAFF, 2L);
+
+        when(reportRepository.findById(10L)).thenReturn(Optional.of(report));
+        when(userRepository.findById(50L)).thenReturn(Optional.of(staff));
+        when(reportRepository.save(any(Report.class))).thenAnswer(i -> i.getArgument(0));
+        when(reportMapper.toDTO(any(Report.class))).thenAnswer(i -> dtoFor(i.getArgument(0)));
+
+        UpdateReportStatusDTO dto = new UpdateReportStatusDTO();
+        dto.setStatus("IN_PROGRESS");
+
+        workflowService.changeStatus(10L, dto, currentUser(50L, RoleName.STAFF, 2L));
+
+        assertThat(report.getAssignedStaff()).isSameAs(staff);
+    }
+
+    @Test
+    void changeStatus_toInProgressByAdmin_doesNotAssignAdmin() {
+        Department roads = department(2L, "Roads & Bridges Department");
+        Report report = report(10L, ReportStatus.ASSIGNED, category(1L, "Pothole", roads));
+        report.setDepartment(roads);
+        User admin = user(99L, RoleName.ADMIN, null);
+
+        when(reportRepository.findById(10L)).thenReturn(Optional.of(report));
+        when(userRepository.findById(99L)).thenReturn(Optional.of(admin));
+        when(reportRepository.save(any(Report.class))).thenAnswer(i -> i.getArgument(0));
+        when(reportMapper.toDTO(any(Report.class))).thenAnswer(i -> dtoFor(i.getArgument(0)));
+
+        UpdateReportStatusDTO dto = new UpdateReportStatusDTO();
+        dto.setStatus("IN_PROGRESS");
+
+        workflowService.changeStatus(10L, dto, currentUser(99L, RoleName.ADMIN, null));
+
+        assertThat(report.getAssignedStaff()).isNull();
+    }
+
+    @Test
     void changeStatus_toResolvedWithoutCompletionPhoto_throwsBusinessRuleException() {
         Department roads = department(2L, "Roads & Bridges Department");
         Report report = report(10L, ReportStatus.IN_PROGRESS, category(1L, "Pothole", roads));

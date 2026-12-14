@@ -200,6 +200,12 @@ public class ReportWorkflowService {
         User changedBy = findUser(currentUser.getId());
         report.setStatus(newStatus);
 
+        if (newStatus == ReportStatus.IN_PROGRESS
+                && report.getAssignedStaff() == null
+                && currentUser.getRole() == RoleName.STAFF) {
+            report.setAssignedStaff(changedBy);
+        }
+
         if (newStatus == ReportStatus.RESOLVED) {
             report.setResolvedAt(LocalDateTime.now());
         } else if (newStatus == ReportStatus.CLOSED) {
